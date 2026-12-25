@@ -68,6 +68,34 @@ jobs:
         if: startsWith(matrix.os, 'windows')
         run: pnpm build:win
 
+      - name: Calculate SHA-256 Checksum
+        run: |
+          node -e "
+            const fs = require('node:fs');
+            const path = require('node:path');
+            const crypto = require('node:crypto');
+            const pattern = /^starTrade-(win|mac)-(x64|arm64)\.(exe|dmg)$/;
+            const entries = fs.readdirSync('dist').filter(f => pattern.test(f));
+            const result = {};
+            for (const file of entries) {
+              const m = file.match(pattern);
+              const hash = crypto.createHash('sha256').update(fs.readFileSync(path.join('dist', file))).digest('hex');
+              result[m[1] + '-' + m[2]] = hash;
+            }
+            if (!Object.keys(result).length) {
+              throw new Error('未找到可计算 SHA-256 的安装包');
+            }
+            fs.writeFileSync('sha256-part.json', JSON.stringify(result, null, 2));
+            console.log('已生成 SHA-256:', JSON.stringify(result));
+          "
+
+      - name: Upload SHA-256 Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: sha256-${{ matrix.os }}
+          path: sha256-part.json
+          retention-days: 7
+
       - name: release
         uses: softprops/action-gh-release@v3.0.0
         with:
@@ -78,3 +106,50 @@ jobs:
             dist/*.dmg
             dist/*.exe
             dist/*.zip
+
+  checksums:
+    needs: release
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download SHA-256 Artifacts
+        uses: actions/download-artifact@v4
+        with:
+          pattern: sha256-*
+          path: sha256-parts
+
+      - name: Merge SHA-256 Checksums
+        run: |
+          node -e "
+            const fs = require('node:fs');
+            const path = require('node:path');
+            const merged = {};
+            for (const dir of fs.readdirSync('sha256-parts')) {
+              const filePath = path.join('sha256-parts', dir, 'sha256-part.json');
+              if (fs.existsSync(filePath)) {
+                Object.assign(merged, JSON.parse(fs.readFileSync(filePath, 'utf-8')));
+              }
+            }
+            const sorted = Object.fromEntries(Object.keys(merged).sort().map(k => [k, merged[k]]));
+            const json = JSON.stringify(sorted, null, 2);
+            fs.writeFileSync('checksums.json', json + '\n');
+            if (process.env.GITHUB_STEP_SUMMARY) {
+              const fence = String.fromCharCode(96).repeat(3);
+              const summary = [
+                '## 安装包 SHA-256',
+                '',
+                fence + 'json',
+                json,
+                fence,
+                '',
+              ].join('\n');
+              fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, summary);
+            }
+            console.log(json);
+          "
+
+      - name: Upload checksums.json to Release
+        uses: softprops/action-gh-release@v3.0.0
+        with:
+          name: ${{ inputs.version }}
+          tag_name: ${{ inputs.version }}
+          files: checksums.json
