@@ -95,7 +95,7 @@ jobs:
           "
 
       - name: Upload SHA-256 Artifact
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: sha256-${{ matrix.os }}
           path: sha256-part.json
@@ -117,7 +117,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Download SHA-256 Artifacts
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v8
         with:
           pattern: sha256-*
           path: sha256-parts
