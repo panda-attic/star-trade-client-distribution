@@ -95,7 +95,7 @@ jobs:
           "
 
       - name: Upload SHA-256 Artifact
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: sha256-${{ matrix.os }}
           path: sha256-part.json
@@ -117,7 +117,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Download SHA-256 Artifacts
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v8
         with:
           pattern: sha256-*
           path: sha256-parts
@@ -140,7 +140,7 @@ jobs:
             if (process.env.GITHUB_STEP_SUMMARY) {
               const fence = String.fromCharCode(96).repeat(3);
               const summary = [
-                '## 安装包 SHA-256（复制粘贴到 Strapi app-version-info.sha256）',
+                '## 安装包 SHA-256',
                 '',
                 fence + 'json',
                 json,
