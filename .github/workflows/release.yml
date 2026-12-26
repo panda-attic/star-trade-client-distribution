@@ -43,6 +43,11 @@ jobs:
           echo "VITE_APP_API_BASE_URL=${{ vars.API_BASE_URL }}" >> .env
           echo "RENDERER_VITE_CLARITY_ID=${{ vars.CLARITY_ID }}" >> .env
           echo "RENDERER_VITE_UMAMI_ID=${{ vars.UMAMI_ID }}" >> .env
+          echo "MAIN_VITE_AUTH_ED25519_PUBLIC_KEY=${{ vars.AUTH_ED25519_PUBLIC_KEY }}" >> .env
+          echo "MAIN_VITE_API_X25519_PUBLIC_KEY=${{ vars.API_X25519_PUBLIC_KEY }}" >> .env
+          echo "MAIN_VITE_FINGERPRINT_KEY=${{ vars.FINGERPRINT_KEY }}" >> .env
+          echo "MAIN_VITE_DEVICE_ID_HMAC_SECRET=${{ vars.DEVICE_ID_HMAC_SECRET }}" >> .env
+          echo "MAIN_VITE_MULTI_SHOP_CACHE_MAC_SECRET=${{ vars.MULTI_SHOP_CACHE_MAC_SECRET }}" >> .env
 
       # pnpm 版本会自动读取 package.json#packageManager 字段
       - name: Setup pnpm
